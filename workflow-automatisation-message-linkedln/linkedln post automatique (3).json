@@ -1,0 +1,411 @@
+{
+  "name": "linkedln post automatique",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 13
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "78fc927b-631e-43b9-8d8e-f4d7c225b07b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "llama3.2:latest",
+          "mode": "list",
+          "cachedResultName": "llama3.2:latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Donne-moi le titre d'un livre influent en Développement Personnel ou IA . Choisis aléatoirement entre ces deux catégories. Renvoie uniquement le titre."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.ollama",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8690035a-0334-41e6-812a-4f4433df4a38",
+      "name": "Recherche du Titre  d'un livre",
+      "credentials": {
+        "ollamaApi": {
+          "id": "XKlERNsGsOsEkKry",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1w-Tvt_GJ2GwSEwpIyjeMF0M-gFHD9O_si9tJfAN2P5k",
+          "mode": "list",
+          "cachedResultName": "Resume-Livres",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-Tvt_GJ2GwSEwpIyjeMF0M-gFHD9O_si9tJfAN2P5k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-Tvt_GJ2GwSEwpIyjeMF0M-gFHD9O_si9tJfAN2P5k/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -160
+      ],
+      "id": "c62233ba-f13e-4683-b59c-6730024a8c32",
+      "name": "Recupere les livres",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DUoHoGAxiIJSQxw6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Récupérer les données et forcer le format Liste (Array)\nconst inputRows = $node[\"Recupere les livres\"].json;\nconst rows = Array.isArray(inputRows) ? inputRows : [inputRows];\n\n// 2. Créer la liste propre des titres\nconst titresExistants = rows.map(row => (row.Titre || \"\").toLowerCase().trim());\n\n// 3. Récupérer le nouveau titre généré par l'IA\nconst nouveauTitre = $node[\"Recherche du Titre  d'un livre\"].json.content.toLowerCase().trim();\n\n// 4. Logique : Si le titre existe déjà, on arrête. Sinon, on continue.\nif (titresExistants.includes(nouveauTitre)) {\n  return []; \n}\n\nreturn { title: nouveauTitre };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        176
+      ],
+      "id": "e9b72305-5654-4a78-8363-ce7262e5a497",
+      "name": "Comparaison"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=Résumé et leçons clés livre {{ $node[\"Comparaison\"].json.title }}"
+            },
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "api_key",
+              "value": "26bb063a767134caf6164540e7eb818101f7c3201f95ab3fc1c80775867caf44"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        976,
+        -128
+      ],
+      "id": "07211cab-24a5-4868-95c0-81d689e17554",
+      "name": "Renvoie le lien d'une recherche du livre"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=couverture livre {{ $node[\"Comparaison\"].json.title }}"
+            },
+            {
+              "name": "tbm",
+              "value": "isch"
+            },
+            {
+              "name": "api_key",
+              "value": "26bb063a767134caf6164540e7eb818101f7c3201f95ab3fc1c80775867caf44"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1024,
+        224
+      ],
+      "id": "cf217609-f1d8-4384-b735-c0207f6e0f84",
+      "name": "Recherche la couverture du livre"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=En te basant sur ces résultats Google : {{ $node[\"Renvoie le lien d'une recherche du livre\"].json.organic_results.map(r => r.title + \": \" + r.snippet).join(\"\\n\") }}, écris un post LinkedIn à fort impact sur le livre.\nDonne 3 vérités crues et directes.\nFormate avec des emojis.\nStyle : Professionnel et sans filtre.\nmet un titre d'accroche au debut avec un call to action \nne me dis dis pas que voici le post linkedln percutant vas y droit au but\nN'utilise JAMAIS de symboles Markdown pour le formatage (pas de ** pour le gras, pas de - pour les listes)"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        224
+      ],
+      "id": "c8d04a35-116d-46ea-ae58-3125bfe72624",
+      "name": "Redaction du Post linkedln",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "IwT9Z2wGaShsSPQm",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $node[\"Recherche la couverture du livre\"].json.images_results[0].original }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1376,
+        -128
+      ],
+      "id": "4139938e-2ead-4084-8e38-72e5190aacaa",
+      "name": "Affiche l'image de la couverture"
+    },
+    {
+      "parameters": {
+        "person": "3_mEMkqkwj",
+        "text": "={{ $json.content.parts[0].text }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        -128
+      ],
+      "id": "fbd7fb72-24a5-4995-87f1-0773491c5d56",
+      "name": "Creation du post linkedln",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "mplGman44p1QH9Qy",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1w-Tvt_GJ2GwSEwpIyjeMF0M-gFHD9O_si9tJfAN2P5k",
+          "mode": "list",
+          "cachedResultName": "Resume-Livres",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-Tvt_GJ2GwSEwpIyjeMF0M-gFHD9O_si9tJfAN2P5k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-Tvt_GJ2GwSEwpIyjeMF0M-gFHD9O_si9tJfAN2P5k/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Titre": "={{ $('Comparaison').item.json.title }}"
+          },
+          "matchingColumns": [
+            "Titre"
+          ],
+          "schema": [
+            {
+              "id": "Titre",
+              "displayName": "Titre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        -128
+      ],
+      "id": "d6b11607-adc7-4de9-b29e-70951f3ba010",
+      "name": "Ajoute le titre du livre dans la bd",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DUoHoGAxiIJSQxw6",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Recherche du Titre  d'un livre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recherche du Titre  d'un livre": {
+      "main": [
+        [
+          {
+            "node": "Recupere les livres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recupere les livres": {
+      "main": [
+        [
+          {
+            "node": "Comparaison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparaison": {
+      "main": [
+        [
+          {
+            "node": "Renvoie le lien d'une recherche du livre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Renvoie le lien d'une recherche du livre": {
+      "main": [
+        [
+          {
+            "node": "Recherche la couverture du livre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recherche la couverture du livre": {
+      "main": [
+        [
+          {
+            "node": "Redaction du Post linkedln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redaction du Post linkedln": {
+      "main": [
+        [
+          {
+            "node": "Affiche l'image de la couverture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Affiche l'image de la couverture": {
+      "main": [
+        [
+          {
+            "node": "Creation du post linkedln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Creation du post linkedln": {
+      "main": [
+        [
+          {
+            "node": "Ajoute le titre du livre dans la bd",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "18aec701-7412-40af-a0ef-bd19793fd33c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e0139a0ad4e004c02a7bd1559dff43a5e262ae64efcec7a871abf58b7c431f9"
+  },
+  "id": "k2mPwjbtCQZh9DF6",
+  "tags": []
+}

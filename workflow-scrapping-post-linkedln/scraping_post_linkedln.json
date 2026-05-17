@@ -1,0 +1,437 @@
+{
+  "name": "scraping_post_linkedln",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -16
+      ],
+      "id": "2b9d1262-71f8-47c3-a54c-9cb190577d31",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        64,
+        -16
+      ],
+      "id": "90e78483-bcb2-4e6b-963c-44f11bd57072",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "const creators = [\n  \"elif-sunna-bilecek\",\n\n];\n\nreturn creators.map(username => ({ json: { username } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        -16
+      ],
+      "id": "61453298-857d-44a3-8d3c-5c7045a2b751",
+      "name": "liste des créateurs"
+    },
+    {
+      "parameters": {
+        "url": "=https://linkedin-scraper-api-real-time-fast-affordable.p.rapidapi.com/profile/posts?username={{$json.username}}&page_number=1",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "linkedin-scraper-api-real-time-fast-affordable.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "4b315a8dbcmsh63ae9cfb3b199f8p1f8d2djsnec0fe3a03c94"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        256,
+        -176
+      ],
+      "id": "2020499d-e0c0-4323-ad5d-525fb6b5d3c2",
+      "name": "profile_posts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const posts = $input.item.json.data.posts;\n\nreturn posts.map(post => {\n  const text = post.text || \"\";\n  \n  // Détection hashtags\n  const hashtags = text.match(/#\\w+/g) || [];\n  \n  // Détection emojis\n  const emojis = text.match(/\\p{Emoji}/gu) || [];\n  \n  // Détection liens\n  const liens = text.match(/https?:\\/\\/[^\\s]+/g) || [];\n\n  return {\n    json: {\n      username:        post.author?.username || \"\",\n      date:            post.posted_at?.date || \"\",\n      hour:            post.posted_at?.date ? new Date(post.posted_at.date).getHours() : \"\",\n      day_of_week:     post.posted_at?.date ? new Date(post.posted_at.date).toLocaleDateString('fr-FR', {weekday: 'long'}) : \"\",\n      total_reactions: post.stats?.total_reactions || 0,\n      likes:           post.stats?.like || 0,\n      comments:        post.stats?.comments || 0,\n      reposts:         post.stats?.reposts || 0,\n      has_image:       post.media?.type === \"image\" ? 1 : 0,\n      has_video:       post.media?.type === \"video\" ? 1 : 0,\n      post_type:       post.post_type || \"\",\n      text_length:     text.length,\n      has_hashtags:    hashtags.length > 0 ? 1 : 0,\n      nb_hashtags:     hashtags.length,\n      has_emoji:       emojis.length > 0 ? 1 : 0,\n      has_link:        liens.length > 0 ? 1 : 0,\n      post_url:        post.url || \"\",\n      text:            text.substring(0, 100)\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -112
+      ],
+      "id": "42fcefcf-324c-4031-8d0b-73caf923f61f",
+      "name": "extraire heure + engagement"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1vePDk5KeEqqxNnMwHUSwKc58dWfalyIOlt_xXIZSblQ",
+          "mode": "list",
+          "cachedResultName": "linkedln_post",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vePDk5KeEqqxNnMwHUSwKc58dWfalyIOlt_xXIZSblQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vePDk5KeEqqxNnMwHUSwKc58dWfalyIOlt_xXIZSblQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "categorie": "={{ $json.content }}",
+            "username": "={{ $('extraire heure + engagement').item.json.username }}",
+            "date": "={{ $('extraire heure + engagement').item.json.date }}",
+            "hour": "={{ $('extraire heure + engagement').item.json.hour }}",
+            "day_of_week": "={{ $('extraire heure + engagement').item.json.day_of_week }}",
+            "total_reactions": "={{ $('extraire heure + engagement').item.json.total_reactions }}",
+            "likes": "={{ $('extraire heure + engagement').item.json.likes }}",
+            "comments": "={{ $('extraire heure + engagement').item.json.comments }}",
+            "reposts": "={{ $('extraire heure + engagement').item.json.reposts }}",
+            "has_image": "={{ $('extraire heure + engagement').item.json.has_image }}",
+            "has_video": "={{ $('extraire heure + engagement').item.json.has_video }}",
+            "post_type": "={{ $('extraire heure + engagement').item.json.post_type }}",
+            "text_length": "={{ $('extraire heure + engagement').item.json.text_length }}",
+            "has_hashtags": "={{ $('extraire heure + engagement').item.json.has_hashtags }}",
+            "nb_hashtags": "={{ $('extraire heure + engagement').item.json.nb_hashtags }}",
+            "has_emoji": "={{ $('extraire heure + engagement').item.json.has_emoji }}",
+            "has_link": "={{ $('extraire heure + engagement').item.json.has_link }}",
+            "post_url": "={{ $('extraire heure + engagement').item.json.post_url }}",
+            "text": "={{ $('extraire heure + engagement').item.json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "username",
+              "displayName": "username",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hour",
+              "displayName": "hour",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "day_of_week",
+              "displayName": "day_of_week",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_reactions",
+              "displayName": "total_reactions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "likes",
+              "displayName": "likes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "comments",
+              "displayName": "comments",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reposts",
+              "displayName": "reposts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "has_image",
+              "displayName": "has_image",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "has_video",
+              "displayName": "has_video",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post_type",
+              "displayName": "post_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text_length",
+              "displayName": "text_length",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "has_hashtags",
+              "displayName": "has_hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nb_hashtags",
+              "displayName": "nb_hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "has_emoji",
+              "displayName": "has_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "has_link",
+              "displayName": "has_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post_url",
+              "displayName": "post_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categorie",
+              "displayName": "categorie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1040,
+        -112
+      ],
+      "id": "f3d5de95-c0ca-4195-bea3-ae362bf67445",
+      "name": "sauvegarde",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "q7NEJjk4La321O5w",
+          "name": "Google Sheets account 2(guerriere462)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "llama3.2:latest",
+          "mode": "list",
+          "cachedResultName": "llama3.2:latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Tu es un expert en analyse de contenu LinkedIn. \n\nAnalyse ce post LinkedIn et classifie-le dans UNE SEULE catégorie parmi celles-ci :\n\n- storytelling : histoire personnelle, parcours, expérience vécue\n- tip_pratique : conseil actionnable, liste de conseils, \"comment faire\"\n- opinion : point de vue fort, prise de position, débat\n- annonce : lancement de produit, news, événement, recrutement\n- inspiration : citation, motivation, philosophie de vie\n- question : post qui pose une question pour engager la communauté\n- contenu_edu : explication, tutoriel, définition d'un concept\n\nRéponds UNIQUEMENT avec le nom de la catégorie, rien d'autre. Pas de phrase, pas d'explication.\n\nPost à analyser :\n{{ $json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.ollama",
+      "typeVersion": 1,
+      "position": [
+        688,
+        -112
+      ],
+      "id": "2739a828-3921-4268-8657-4b0859c2de74",
+      "name": "classification des textes",
+      "credentials": {
+        "ollamaApi": {
+          "id": "XKlERNsGsOsEkKry",
+          "name": "Ollama account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "liste des créateurs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "profile_posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "liste des créateurs": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "profile_posts": {
+      "main": [
+        [
+          {
+            "node": "extraire heure + engagement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extraire heure + engagement": {
+      "main": [
+        [
+          {
+            "node": "classification des textes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "classification des textes": {
+      "main": [
+        [
+          {
+            "node": "sauvegarde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b18826f2-ef14-4779-afe4-a325045cf0fb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e0139a0ad4e004c02a7bd1559dff43a5e262ae64efcec7a871abf58b7c431f9"
+  },
+  "id": "mgSbDNel7tYazzh6",
+  "tags": []
+}

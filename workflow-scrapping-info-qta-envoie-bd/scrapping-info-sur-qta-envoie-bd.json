@@ -1,0 +1,244 @@
+{
+  "name": "scrapping-info-sur-qta-envoie-bd",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6ffacb47-db42-4b21-b4d2-db9312688901",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://qtatech.com/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "31e54285-4fce-42e0-87b6-2d4d3f8768e7",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "titres",
+              "cssSelector": "h1, h2, h3, h4, h5, h6",
+              "skipSelectors": "nav, footer, .menu, .header, script, style",
+              "returnArray": true
+            },
+            {
+              "key": "texte",
+              "cssSelector": "p, l, span",
+              "skipSelectors": "nav, footer, .menu, .header, script, style",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "3d662049-64e5-413c-a22e-20cc054188dc",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n sends data in an array called 'items'\nconst results = [];\n\n// We iterate through all input items\nfor (const item of $input.all()) {\n    // 1. Retrieve data from the HTML node\n    // We use logical OR (||) to provide empty arrays as defaults\n    const titres = item.json.titre || [];\n    const textes = item.json.texte || [];\n    \n    // 2. Merge lists into a single text block\n    // .join('\\n') performs the same function as Python's \"\\n\".join()\n    const full_text = titres.join('\\n') + '\\n' + textes.join('\\n');\n    \n    // 3. CLEANING\n    // Remove residual HTML tags\n    let clean_text = full_text.replace(/<.*?>/g, '');\n    \n    // Remove multiple spaces and tabs\n    // The 'g' flag ensures all instances are replaced\n    clean_text = clean_text.replace(/\\s+/g, ' ');\n    \n    // Trim leading/trailing whitespace\n    clean_text = clean_text.trim();\n    \n    // 4. Prepare output for n8n\n    results.push({\n        json: {\n            clean_content: clean_text,\n            word_count: clean_text.split(/\\s+/).filter(word => word !== \"\").length,\n            source_url: item.json.source_url || 'https://qtatech.com'\n        }\n    });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "10541122-e95a-47f1-a9b4-4834f833b11d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "knowledge_base",
+          "mode": "list",
+          "cachedResultName": "knowledge_base"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source_type": "website",
+            "content": "={{ $json.clean_content }}",
+            "source_url": "={{ $json.source_url }}",
+            "id": 1
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_type",
+              "displayName": "source_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_url",
+              "displayName": "source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "embedding",
+              "displayName": "embedding",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "metadata",
+              "displayName": "metadata",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        832,
+        0
+      ],
+      "id": "d5a9e45a-8e5d-42b6-9dbb-42baeddd606c",
+      "name": "Insert or update rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "nQeLN2jzicewvzvm",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "7cfa429a-656a-467f-a33c-70724d503313",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e0139a0ad4e004c02a7bd1559dff43a5e262ae64efcec7a871abf58b7c431f9"
+  },
+  "id": "muYcAAEDbqC4VYAh",
+  "tags": []
+}
