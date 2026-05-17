@@ -1,0 +1,73 @@
+{
+  "name": "Automatisation-mail",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5488da4c-1c5c-4fa9-9a69-090e9ecb3c86",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ef312571-412f-40b4-8489-ac3d73559559",
+      "name": "Webhook",
+      "webhookId": "5488da4c-1c5c-4fa9-9a69-090e9ecb3c86"
+    },
+    {
+      "parameters": {
+        "fromEmail": "merveillenzoyem2@gmail.com",
+        "toEmail": "={{ $json.body.Email }}",
+        "subject": "=Bienvenue  {{ $json.body[\"First Name\"] }} merci d'avoir rempli le formulaire",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "90490133-ec45-4e61-83f1-d3c6926269a7",
+      "name": "Send an Email",
+      "webhookId": "ec2f81d0-bd27-4c6b-9cab-fc6b93e9181b",
+      "credentials": {
+        "smtp": {
+          "id": "3it3AIaDNxfoynJ2",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8469edbf-9adf-4372-ba29-43ff06e43c14",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e0139a0ad4e004c02a7bd1559dff43a5e262ae64efcec7a871abf58b7c431f9"
+  },
+  "id": "twDnvnuPewBy9ZUS",
+  "tags": []
+}
