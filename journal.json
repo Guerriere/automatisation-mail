@@ -1,0 +1,121 @@
+{
+  "name": "veille techno automatisé",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "hour": 8,
+              "minute": 30
+            }
+          ]
+        },
+        "feedUrl": "https://machinelearningmastery.com/feed/"
+      },
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "34fcb782-f220-42b5-b9e5-8cc8c7be5dc0",
+      "name": "RSS Feed Trigger"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "llama3.2:latest",
+          "mode": "list",
+          "cachedResultName": "llama3.2:latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Tu es un curateur de news spécialisé en IA. Je vais te donner des données brutes de flux RSS.\n\nFiltre ce qui n'est pas lié à la tech/IA.\n\nRésume les articles restants sous forme de liste à puces.\n\nIdentifie les 3 points cruciaux pour un ingénieur en IA au Cameroun.\n\nSois concis. Réponds en français."
+            },
+            {
+              "content": "=voici le new a resumer :  {{ $json.title }} - {{ $json.contentSnippet }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.ollama",
+      "typeVersion": 1,
+      "position": [
+        96,
+        16
+      ],
+      "id": "56ccb26e-32bb-4b84-9865-5f4780934007",
+      "name": "Message a model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "XKlERNsGsOsEkKry",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $json.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        448,
+        16
+      ],
+      "id": "89b4aaf2-98dd-4479-86d9-709a2dbedfef",
+      "name": "Discord",
+      "webhookId": "bab1e49e-5746-4a83-8823-893fd47a9d46",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "b6TcEOL2Z81LjfUD",
+          "name": "Discord Webhook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RSS Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e34eee38-b7b4-4f07-b6ba-3bb98492e665",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e0139a0ad4e004c02a7bd1559dff43a5e262ae64efcec7a871abf58b7c431f9"
+  },
+  "id": "2xFnzn8IW0DPVbgP",
+  "tags": []
+}
